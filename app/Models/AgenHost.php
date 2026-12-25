@@ -11,4 +11,9 @@ class AgentHost extends Model
     protected $fillable = ['user_id', 'name', 'os', 'last_seen_at'];
 
     protected $casts = ['last_seen_at' => 'datetime'];
+
+    public function projects(): HasMany
+    {
+        return $this->hasMany(AuditProject::class);
+    }
 }
