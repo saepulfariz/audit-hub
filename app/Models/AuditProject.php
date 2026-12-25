@@ -15,4 +15,9 @@ class AuditProject extends Model
     {
         return $this->belongsTo(AgentHost::class, 'agent_host_id');
     }
+
+    public function runs(): HasMany
+    {
+        return $this->hasMany(AuditRun::class);
+    }
 }
