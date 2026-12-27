@@ -1,0 +1,17 @@
+[
+  {
+    "name": "nama-proyek-composer",
+    "path": "/var/www/app-composer",
+    "ecosystem": "composer"
+  },
+  {
+    "name": "nama-proyek-npm",
+    "path": "/var/www/app-npm",
+    "ecosystem": "npm"
+  },
+  {
+    "name": "nama-proyek-pip",
+    "path": "/opt/app-python",
+    "ecosystem": "pip"
+  }
+]
