@@ -121,6 +121,26 @@ function Convert-PipVulns {
     return $items
 }
 
+function Resolve-ToolCommand {
+    param(
+        [string]$Name,
+        [string[]]$FallbackPaths
+    )
+
+    $cmd = Get-Command -Name $Name -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd -and $cmd.Source) {
+        return $cmd.Source
+    }
+
+    foreach ($p in $FallbackPaths) {
+        if (-not [string]::IsNullOrWhiteSpace($p) -and (Test-Path -LiteralPath $p)) {
+            return $p
+        }
+    }
+
+    return $Name
+}
+
 function Invoke-EcosystemAudit {
     param(
         [string]$Ecosystem,
@@ -136,21 +156,53 @@ function Invoke-EcosystemAudit {
 
     switch ($Ecosystem.ToLower()) {
         "composer" {
+            $composerBin = Resolve-ToolCommand -Name "composer.bat" -FallbackPaths @(
+                "C:\Users\<username>\.config\herd\bin\composer.bat",
+                "C:\ProgramData\ComposerSetup\bin\composer.bat"
+            )
             $psi.FileName = "cmd.exe"
-            $psi.Arguments = "/c composer audit --format=json --no-interaction"
+            $psi.Arguments = "/d /c `"`"$composerBin`" audit --format=json --no-interaction`""
         }
         "npm" {
+            $npmBin = Resolve-ToolCommand -Name "npm.cmd" -FallbackPaths @(
+                "C:\Program Files\nodejs\npm.cmd"
+            )
             $psi.FileName = "cmd.exe"
-            $psi.Arguments = "/c npm audit --json"
+            $psi.Arguments = "/d /c `"`"$npmBin`" audit --json`""
         }
         "pip" {
+            $pipAuditBin = Resolve-ToolCommand -Name "pip-audit.exe" -FallbackPaths @(
+                "C:\Users\<username>\AppData\Local\Programs\Python\Python312\Scripts\pip-audit.exe"
+            )
             $psi.FileName = "cmd.exe"
-            $psi.Arguments = "/c pip-audit -f json"
+            $psi.Arguments = "/d /c `"`"$pipAuditBin`" -f json`""
         }
         default {
             throw "Unsupported ecosystem: $Ecosystem"
         }
     }
+
+    # --- MULAI EDIT DI SINI ---
+    $herdBin = "C:\Users\<username>\.config\herd\bin"
+    $herdPhpDirs = @(Get-ChildItem -Path $herdBin -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    $extraPaths = @($herdBin) + $herdPhpDirs + @(
+        "C:\Program Files\nodejs",
+        "C:\ProgramData\ComposerSetup\bin"
+    ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and (Test-Path -LiteralPath $_) }
+
+    if ($extraPaths.Count -gt 0) {
+        $currentPath = if ($psi.EnvironmentVariables.ContainsKey("Path")) {
+            $psi.EnvironmentVariables["Path"]
+        } else {
+            [Environment]::GetEnvironmentVariable("Path", "Machine")
+        }
+        $psi.EnvironmentVariables["Path"] = (($extraPaths -join ";") + ";" + $currentPath)
+    }
+
+    if (-not $psi.EnvironmentVariables.ContainsKey("COMPOSER_HOME")) {
+        $psi.EnvironmentVariables["COMPOSER_HOME"] = "C:\Users\<username>\.config\herd\composer"
+    }
+    # --- SELESAI EDIT ---
 
     $proc = [System.Diagnostics.Process]::Start($psi)
     $stdout = $proc.StandardOutput.ReadToEnd()
@@ -163,6 +215,7 @@ function Invoke-EcosystemAudit {
         StdErr   = $stderr
     }
 }
+
 
 $projects = Get-Content -LiteralPath $ProjectsFile -Raw | ConvertFrom-Json
 $headers = @{
@@ -249,4 +302,4 @@ foreach ($proj in @($projects)) {
     } catch {
         Write-Error "[$HostName/$projName] Failed to push report: $($_.Exception.Message)"
     }
-}
+}   

@@ -5,10 +5,29 @@ Skrip agent berbasis PowerShell (`Invoke-AuditPush.ps1`) untuk menjalankan audit
 ## Prasyarat
 
 - Windows PowerShell (`powershell.exe`)
-- Tool audit sesuai ekosistem proyek yang dipantau (tersedia di `PATH`):
-    - `composer` (untuk proyek `composer`)
-    - `npm` (untuk proyek `npm`)
-    - `pip-audit` (untuk proyek `pip`)
+- Tool audit sesuai ekosistem proyek yang dipantau (tersedia di `PATH` atau di lokasi fallback yang dikonfigurasi pada script):
+    - `composer.bat` (untuk proyek `composer`)
+    - `npm.cmd` (untuk proyek `npm`)
+    - `pip-audit.exe` (untuk proyek `pip`)
+
+## Konfigurasi Path Tool & Environment
+
+`Invoke-AuditPush.ps1` menggunakan fungsi `Resolve-ToolCommand` untuk mencari lokasi executable (`composer.bat`, `npm.cmd`, dan `pip-audit.exe`) dari `PATH`. Jika tidak ditemukan—misalnya saat dijalankan dari Task Scheduler—script akan memakai daftar **fallback path** berikut:
+
+- **Composer**:
+    - `C:\Users\<username>\.config\herd\bin\composer.bat`
+    - `C:\ProgramData\ComposerSetup\bin\composer.bat`
+- **npm**:
+    - `C:\Program Files\nodejs\npm.cmd`
+- **pip-audit**:
+    - `C:\Users\<username>\AppData\Local\Programs\Python\Python312\Scripts\pip-audit.exe`
+
+Selain itu, di dalam fungsi `Invoke-EcosystemAudit` terdapat bagian yang ditandai komentar `# --- MULAI EDIT DI SINI ---` hingga `# --- SELESAI EDIT ---`:
+
+- Menambahkan direktori **Laravel Herd** (`$herdBin` beserta subdirektori versi PHP di dalamnya), `C:\Program Files\nodejs`, dan `C:\ProgramData\ComposerSetup\bin` ke `Path` proses jika folder tersebut ada.
+- Mengatur `COMPOSER_HOME` ke `C:\Users\<username>\.config\herd\composer` apabila belum diset.
+
+> **Penting:** Ganti placeholder `<username>` di dalam [Invoke-AuditPush.ps1](Invoke-AuditPush.ps1) (baik pada fallback path maupun `$herdBin` / `COMPOSER_HOME`) dengan nama user Windows Anda, atau sesuaikan path jika menggunakan instalasi PHP/Composer/Node/Python di lokasi lain.
 
 ## Konfigurasi `projects.json`
 
