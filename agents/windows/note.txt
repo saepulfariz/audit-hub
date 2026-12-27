@@ -1,9 +1,122 @@
 Set-Location D:\Herd\audit-hub\agents\windows
 .\Invoke-AuditPush.ps1 `
   -HubUrl "http://localhost:8000/api/v1/audits/ingest" `
-  -Token "TOKEN" `
+  -Token "<AGENT_TOKEN>" `
   -HostName $env:COMPUTERNAME `
   -ProjectsFile ".\projects.json"
 
+MANUAL TEST
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Herd\audit-hub\agents\windows\Invoke-AuditPush.ps1" -HubUrl "http://localhost:8000/api/v1/audits/ingest" -Token "<AGENT_TOKEN>" -HostName $env:COMPUTERNAME -ProjectsFile "D:\Herd\audit-hub\agents\windows\projects.json"
 
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Herd\audit-hub\agents\windows\Invoke-AuditPush.ps1" -HubUrl "http://localhost:8000/api/v1/audits/ingest" -Token "TOKEN" -HostName $env:COMPUTERNAME -ProjectsFile "D:\Herd\audit-hub\agents\windows\projects.json"
+
+Contoh Task Scheduler (PowerShell Admin)
+PowerShell
+Setiap jam 2 pagi
+$action = New-ScheduledTaskAction `
+  -Execute "powershell.exe" `
+  -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\auditpulse\agents\windows\Invoke-AuditPush.ps1" -HubUrl "http://localhost:8000/api/v1/audits/ingest" -Token "<AGENT_TOKEN>" -ProjectsFile "C:\auditpulse\agents\windows\projects.json"'
+
+$trigger = New-ScheduledTaskTrigger -Daily -At "02:00AM"
+
+$principal = New-ScheduledTaskPrincipal `
+  -UserId "SYSTEM" `
+  -LogonType ServiceAccount `
+  -RunLevel Highest
+
+$settings = New-ScheduledTaskSettingsSet `
+  -StartWhenAvailable `
+  -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+
+Register-ScheduledTask `
+  -TaskName "AuditPulse-Push" `
+  -Action $action `
+  -Trigger $trigger `
+  -Principal $principal `
+  -Settings $settings `
+  -Description "AuditPulse daily push at 02:00 AM" `
+  -Force
+
+================
+2 menit sekali
+
+
+# ==========================================
+# AuditPulse - Windows Task Scheduler Setup
+# Schedule: Every 2 Minutes
+# Run As: SYSTEM
+# ==========================================
+
+$TaskName = "AuditPulse-Push"
+
+$ScriptPath = "C:\auditpulse\agents\windows\Invoke-AuditPush.ps1"
+
+$HubUrl = "http://localhost:8000/api/v1/audits/ingest"
+
+$Token = "<AGENT_TOKEN>"
+
+$ProjectsFile = "C:\auditpulse\agents\windows\projects.json"
+
+# 1. Validasi file
+if (!(Test-Path $ScriptPath)) {
+    throw "Script tidak ditemukan: $ScriptPath"
+}
+
+if (!(Test-Path $ProjectsFile)) {
+    throw "Projects file tidak ditemukan: $ProjectsFile"
+}
+
+# 2. Buat action
+$Argument = "-NoProfile -ExecutionPolicy Bypass -File `"$ScriptPath`" -HubUrl `"$HubUrl`" -Token `"$Token`" -ProjectsFile `"$ProjectsFile`""
+
+$Action = New-ScheduledTaskAction `
+    -Execute "powershell.exe" `
+    -Argument $Argument
+
+# 3. Buat trigger awal
+$Trigger = New-ScheduledTaskTrigger `
+    -Once `
+    -At (Get-Date).AddMinutes(1)
+
+# 4. Buat principal SYSTEM
+$Principal = New-ScheduledTaskPrincipal `
+    -UserId "SYSTEM" `
+    -LogonType ServiceAccount `
+    -RunLevel Highest
+
+# 5. Buat konfigurasi task
+$Settings = New-ScheduledTaskSettingsSet `
+    -StartWhenAvailable `
+    -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+
+# 6. Daftarkan task sementara
+Register-ScheduledTask `
+    -TaskName $TaskName `
+    -Action $Action `
+    -Trigger $Trigger `
+    -Principal $Principal `
+    -Settings $Settings `
+    -Description "AuditPulse automatic push every 2 minutes" `
+    -Force
+
+# 7. Export XML
+$Xml = Export-ScheduledTask -TaskName $TaskName
+
+# 8. Tambahkan repetition interval 2 menit
+$Xml = $Xml -replace `
+    '</TimeTrigger>', `
+    '<Repetition><Interval>PT2M</Interval><Duration>P3650D</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition></TimeTrigger>'
+
+# 9. Register ulang menggunakan XML
+Register-ScheduledTask `
+    -TaskName $TaskName `
+    -Xml $Xml `
+    -Force
+
+Write-Host ""
+Write-Host "======================================" -ForegroundColor Green
+Write-Host " AuditPulse Task Scheduler CREATED"
+Write-Host "======================================" -ForegroundColor Green
+Write-Host "Task Name : $TaskName"
+Write-Host "Interval  : Every 2 Minutes"
+Write-Host "Run As    : SYSTEM"
+Write-Host "======================================"
