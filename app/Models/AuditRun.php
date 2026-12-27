@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AuditRun extends Model
 {
@@ -14,5 +15,11 @@ class AuditRun extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(AuditProject::class, 'audit_project_id');
+    }
+
+    // relation vulnerabilities
+    public function vulnerabilities(): HasMany
+    {
+        return $this->hasMany(AuditVulnerability::class);
     }
 }
