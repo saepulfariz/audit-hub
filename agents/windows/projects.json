@@ -1,0 +1,12 @@
+[
+  {
+    "name": "audit-hub-composer",
+    "path": "D:\\Herd\\audit-hub",
+    "ecosystem": "composer"
+  },
+  {
+    "name": "audit-hub-npm",
+   "path": "D:\\Herd\\audit-hub",
+    "ecosystem": "npm"
+  }
+]

@@ -1,0 +1,9 @@
+Set-Location D:\Herd\audit-hub\agents\windows
+.\Invoke-AuditPush.ps1 `
+  -HubUrl "http://localhost:8000/api/v1/audits/ingest" `
+  -Token "TOKEN" `
+  -HostName $env:COMPUTERNAME `
+  -ProjectsFile ".\projects.json"
+
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Herd\audit-hub\agents\windows\Invoke-AuditPush.ps1" -HubUrl "http://localhost:8000/api/v1/audits/ingest" -Token "TOKEN" -HostName $env:COMPUTERNAME -ProjectsFile "D:\Herd\audit-hub\agents\windows\projects.json"
